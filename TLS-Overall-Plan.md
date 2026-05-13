@@ -1,8 +1,6 @@
 # Suggested Phasing Plan
 
-Below are the steps to introduce certifiable TLS logging for the audit system.
-Each of these phases need detailed plans that draws from the overall requirements
-to flesh out the detials.
+Below are the steps to introduce certifiable TLS logging for the audit system. Each of these phases need detailed plans that draws from [overall TLS Requirements](https://github.com/linux-audit/audit-documentation/wiki/SPEC-Remote-Logging-TLS-Requirements) to flesh out the details.
 
 0. Make the current PR a viable prototype.
    Add `tls_auth = psk`, add `tls_crypto_profile = standard | fips | pqc`,
