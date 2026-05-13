@@ -1,21 +1,14 @@
 # PQC TLS PR Phase 0 Plans
 
-This is a detailed Phase 0 review of the current `pqc` branch against the
-updated PSK TLS requirements (See Audit-Documentation/Remote Logging Requirements).
+This is a detailed Phase 0 review of the current `pqc` branch against the updated PSK TLS requirements [See Audit-Documentation/Remote Logging Requirements](https://github.com/linux-audit/audit-documentation/wiki/SPEC-Remote-Logging-TLS-Requirements). This als draws heavily from [NIAP's Functional Package for Transport Layer Security (TLS)](https://www.niap-ccevs.org/static_html/protection-profile/519/PKG_TLS_V2.1.html)
 
 Phase 0 is the minimum bar for a viable prototype.
-It does not require the future key lifecycle utility, full PSK store rotation,
-expiration enforcement, replay windows, durable ack ranges,
-or spool hash chains. It does require the PR to establish the right shape:
-TLS 1.3 PSK transport with explicit identity authorization, listener-owned
-crypto policy, audit-system connection records, and transactional reload of
+It does not require the future key lifecycle utility, full PSK store rotation, expiration enforcement, replay windows, durable ack ranges, or spool hash chains. It does require the PR to establish the right shape: TLS 1.3 PSK transport with explicit identity authorization, listener-owned crypto policy, audit-system connection records, and transactional reload of
 authorization state.
 
 ## Summary
 
-The `pqc` branch is a reasonable base. It already has TLS 1.3 PSK support on sender
-and collector, OpenSSL integration, PSK loading, TLS I/O wrappers, PQC group
-selection, and a nonblocking auditd handshake path.
+The `pqc` branch is a reasonable base. It already has TLS 1.3 PSK support on sender and collector, OpenSSL integration, PSK loading, TLS I/O wrappers, PQC group selection, and a nonblocking auditd handshake path.
 
 The branch is not yet a Phase 0 prototype. The largest gaps are:
 
@@ -36,33 +29,26 @@ The branch is not yet a Phase 0 prototype. The largest gaps are:
 
 Current state:
 
-- `src/auditd-config.h:99-107` and
-  `audisp/plugins/remote/remote-config.h:54-61` have raw TLS fields:
+- `src/auditd-config.h:99-107` and   `audisp/plugins/remote/remote-config.h:54-61` have raw TLS fields:
   `tls_cipher_suites`, `tls_key_exchange`, and `tls_require_pqc`.
-- `src/auditd-listen.c:1358-1384` and
-  `audisp/plugins/remote/audisp-remote.c:1188-1215` directly assemble cipher
+- `src/auditd-listen.c:1358-1384` and `audisp/plugins/remote/audisp-remote.c:1188-1215` directly assemble cipher
   and group lists.
-- The default group list is `X25519MLKEM768:X25519`, so the current default
-  attempts PQC and then falls back to classical X25519.
+- The default group list is `X25519MLKEM768:X25519`, so the current default attempts PQC and then falls back to classical X25519.
 
 Phase 0 target:
 
 - Add `tls_crypto_profile = standard | fips | pqc`.
 - Default to `standard`.
 - Map current classical TLS 1.3 PSK behavior to `standard`.
-- Map current `tls_require_pqc = yes` behavior to `pqc`, then deprecate or
-  document `tls_require_pqc` as a temporary compatibility alias.
-- Make `fips` either use OpenSSL/system crypto policy correctly or fail closed
-  with a clear config error.
-- Keep raw `tls_ciphersuites` and `tls_groups` as advanced overrides, not the
-  normal documented policy surface.
+- Map current `tls_require_pqc = yes` behavior to `pqc`, then deprecate or document `tls_require_pqc` as a temporary compatibility alias.
+- Make `fips` either use OpenSSL/system crypto policy correctly or fail closed with a clear config error.
+- Keep raw `tls_ciphersuites` and `tls_groups` as advanced overrides, not the normal documented policy surface.
 
 Important policy point:
 
 - The collector listener's profile is authoritative.
 - `tls_allowed_clients` must not select or weaken crypto policy.
-- If auditd is configured for `pqc`, clients that cannot negotiate PQC/hybrid
-  key exchange fail closed.
+- If auditd is configured for `pqc`, clients that cannot negotiate PQC/hybrid key exchange fail closed.
 - The sender's profile is only a local expectation and early-failure guardrail.
 
 Suggested implementation shape:
@@ -146,14 +132,7 @@ Phase 0 target:
 
 Recommended identity rules:
 
-The identity is an opaque TLS 1.3 PSK identity, not a secret and not a required
-URI format. It should be stable, unique within the collector's authorization
-and PSK store scope, printable ASCII, bounded in length, and free of
-whitespace for the proposed file formats. Simple inventory-oriented values
-such as `host-1234`, `web-prod-17`, or `inventory-8f7a3c` are acceptable. A
-site can use a local namespace such as `collector-prod:host-1234` if it helps
-operations, but that is a local convention rather than an IETF or NIAP
-requirement.
+The identity is an opaque TLS 1.3 PSK identity, not a secret and not a required URI format. It should be stable, unique within the collector's authorization and PSK store scope, printable ASCII, bounded in length, and free of whitespace for the proposed file formats. Simple inventory-oriented values such as `host-1234`, `web-prod-17`, or `inventory-8f7a3c` are acceptable. A site can use a local namespace such as `collector-prod:host-1234` if it helps operations, but that is a local convention rather than an IETF or NIAP requirement.
 
 The identity must not be used directly as a filesystem path.
 
@@ -195,12 +174,7 @@ host-5678                              disabled  retired
   identities fail validation.
 - The file should be root-owned and not group/world-writable.
 
-Phase 0 can keep the existing single `tls_psk_file` limitation if that
-limitation is explicit. If the author keeps one PSK secret for the prototype,
-the safest Phase 0 behavior is to allow exactly one enabled identity in
-`tls_allowed_clients`. Supporting multiple enabled identities with one shared
-secret undermines the per-sender PSK model and should not be presented as
-release-ready.
+Phase 0 can keep the existing single `tls_psk_file` limitation if that limitation is explicit. If the author keeps one PSK secret for the prototype, the safest Phase 0 behavior is to allow exactly one enabled identity in `tls_allowed_clients`. Supporting multiple enabled identities with one shared secret undermines the per-sender PSK model and should not be presented as release-ready.
 
 Full per-identity PSK lookup through `tls_psk_store` can wait for Phase 1.
 
@@ -233,20 +207,12 @@ if psk lookup fails:
     record failure reason
     fail the handshake
 
-create the SSL_SESSION or PSK result for OpenSSL using psk
-OpenSSL verifies the binder and finishes or rejects the handshake
+create the SSL_SESSION or PSK result for OpenSSL using psk OpenSSL verifies the binder and finishes or rejects the handshake
 ```
 
-This means `tls_allowed_clients` is not the key store. It is the authorization
-list. For Phase 0, the single `tls_psk_file` supplies the one allowed sender's
-PSK material. For the release design, a separate lifecycle-managed PSK store
-should map identity to key material.
+This means `tls_allowed_clients` is not the key store. It is the authorization list. For Phase 0, the single `tls_psk_file` supplies the one allowed sender's PSK material. For the release design, a separate lifecycle-managed PSK store should map identity to key material.
 
-Do not add raw key material to `tls_allowed_clients`. Also avoid making an
-arbitrary pathname in `tls_allowed_clients` the long-term interface. File paths
-couple authorization edits to key storage layout and create extra path
-validation problems. If a temporary Phase 0 escape hatch is needed, document it
-as prototype-only. The preferred long-term shape is:
+Do not add raw key material to `tls_allowed_clients`. Also avoid making an arbitrary pathname in `tls_allowed_clients` the long-term interface. File paths couple authorization edits to key storage layout and create extra path validation problems. If a temporary Phase 0 escape hatch is needed, document it as prototype-only. The preferred long-term shape is:
 
 ```text
 # /etc/audit/tls-psk-clients
@@ -268,41 +234,29 @@ or a later key identifier managed by the lifecycle utility:
 host-1234                              enabled   key-host-1234-v3    prod
 ```
 
-In both future forms, the lifecycle utility owns creation, rotation, disable,
-retirement, permissions, and atomic replacement of the key material. The PR
-only needs to be shaped so that the OpenSSL callback can evolve from "one
-enabled identity maps to `tls_psk_file`" into "identity maps to a per-sender
-PSK store entry" without changing the TLS handshake model again.
+In both future forms, the lifecycle utility owns creation, rotation, disable, retirement, permissions, and atomic replacement of the key material. The PR only needs to be shaped so that the OpenSSL callback can evolve from "one
+enabled identity maps to `tls_psk_file`" into "identity maps to a per-sender PSK store entry" without changing the TLS handshake model again.
 
 NIAP reference:
 
-- `FCS_TLSS_EXT.2.4`: the server-side PSK must be associated with a specific
-  reference identifier. `tls_allowed_clients` is the auditd authorization
-  mechanism for deciding which configured reference identifiers are allowed to
-  connect.
+- `FCS_TLSS_EXT.2.4`: the server-side PSK must be associated with a specific reference identifier. `tls_allowed_clients` is the auditd authorization mechanism for deciding which configured reference identifiers are allowed to connect.
 
 ### 5. Authorize Before Event Ingestion
 
 Current state:
 
-- TLS clients are not moved into normal record handling until the TLS handshake
-  completes (`src/auditd-listen.c:988-1045`), which is good.
-- But successful handshake does not mean an enabled sender identity was
-  authorized unless `expected_psk_identity` was manually set.
+- TLS clients are not moved into normal record handling until the TLS handshake completes (`src/auditd-listen.c:988-1045`), which is good.
+- But successful handshake does not mean an enabled sender identity was authorized unless `expected_psk_identity` was manually set.
 
 Phase 0 target:
 
 - The PSK callback must reject unknown or disabled identities.
-- The normal client handler must only start after the selected PSK identity is
-  authorized.
-- Store the accepted identity in the client state so audit records and later
-  diagnostics can include it.
+- The normal client handler must only start after the selected PSK identity is authorized.
+- Store the accepted identity in the client state so audit records and later diagnostics can include it.
 
 NIAP reference:
 
-- `FCS_TLSS_EXT.2.4`: the server must associate the PSK with the expected
-  client reference identifier. For auditd, no application records should be
-  accepted until that association and authorization have succeeded.
+- `FCS_TLSS_EXT.2.4`: the server must associate the PSK with the expected client reference identifier. For auditd, no application records should be accepted until that association and authorization have succeeded.
 
 ### 6. Add Audit-System Connection Records
 
