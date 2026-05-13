@@ -16,12 +16,9 @@ The branch is not yet a Phase 0 prototype. The largest gaps are:
 - no explicit `tls_auth = psk`;
 - PSK identity is optional and defaults to `audit-client`;
 - collector-side identity authorization is missing;
-- crypto connection establishment is not recorded as audit-system records with
-  identity/result/reason;
+- crypto connection establishment is not recorded as audit-system records with identity/result/reason;
 - `tls_allowed_clients` and its transactional reload path do not exist;
 - code still exposes raw PQC/cipher knobs as the primary policy surface;
-- several coding-style and build-probe issues should be cleaned up before
-  review.
 
 ## Phase 0 Required Changes
 
