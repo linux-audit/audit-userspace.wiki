@@ -1,6 +1,6 @@
 # PQC TLS PR Phase 0 Plans
 
-This is a detailed Phase 0 review of the current `pqc` branch against the updated PSK TLS requirements [See Audit-Documentation/Remote Logging Requirements](https://github.com/linux-audit/audit-documentation/wiki/SPEC-Remote-Logging-TLS-Requirements). This als draws heavily from [NIAP's Functional Package for Transport Layer Security (TLS)](https://www.niap-ccevs.org/static_html/protection-profile/519/PKG_TLS_V2.1.html)
+This is a detailed Phase 0 review of the current `pqc` branch against the updated PSK TLS requirements [See Audit-Documentation/Remote Logging Requirements](https://github.com/linux-audit/audit-documentation/wiki/SPEC-Remote-Logging-TLS-Requirements). This also draws heavily from [NIAP's Functional Package for Transport Layer Security (TLS)](https://www.niap-ccevs.org/static_html/protection-profile/519/PKG_TLS_V2.1.html)
 
 Phase 0 is the minimum bar for a viable prototype.
 It does not require the future key lifecycle utility, full PSK store rotation, expiration enforcement, replay windows, durable ack ranges, or spool hash chains. It does require the PR to establish the right shape: TLS 1.3 PSK transport with explicit identity authorization, listener-owned crypto policy, audit-system connection records, and transactional reload of
